@@ -1,0 +1,107 @@
+services:
+  node:
+    build: .
+    restart: unless-stopped
+    environment:
+      SENDER_ID: "${SENDER_ID:?Укажите номер подстанции - переменную SENDER_ID в .env}"   # поле Sender в сообщениях
+      DB_URL: sqlite:////app/data/node.db     # файл БД лежит в томе nodedata
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}
+      KAFKA_TOPIC_EVENTS: ${KAFKA_TOPIC_EVENTS:-node.events}
+      KAFKA_TOPIC_LOGS: ${KAFKA_TOPIC_LOGS:-node.events.log}
+      KAFKA_TOPIC_HEARTBEAT: ${KAFKA_TOPIC_HEARTBEAT:-node.heartbeat}
+      KAFKA_CONFIG_JSON: ${KAFKA_CONFIG_JSON:-}
+      CENTER_MINIO_ENDPOINT: ${CENTER_MINIO_ENDPOINT:-center-minio:9000}
+      CENTER_MINIO_ACCESS_KEY: ${CENTER_MINIO_ACCESS_KEY:-minioadmin}
+      CENTER_MINIO_SECRET_KEY: ${CENTER_MINIO_SECRET_KEY:-minioadmin123}
+      CENTER_MINIO_BUCKET: ${CENTER_MINIO_BUCKET:-snapshots}
+      CENTER_MINIO_SECURE: ${CENTER_MINIO_SECURE:-false}
+      KAFKA_DELIVERY_TIMEOUT_MS: ${KAFKA_DELIVERY_TIMEOUT_MS:-10000}
+      SNAPSHOT_MEMORY_MB: ${SNAPSHOT_MEMORY_MB:-256}
+      JPEG_QUALITY: ${JPEG_QUALITY:-85}
+      YOLO_WEIGHTS: ${YOLO_WEIGHTS:-/app/models/yolo11n.pt}
+      YOLO_CONF: ${YOLO_CONF:-0.4}
+      FRAME_STEP: ${FRAME_STEP:-5}
+      DETECTION_COOLDOWN_SEC: ${DETECTION_COOLDOWN_SEC:-5}
+      RETRY_INTERVAL_SEC: ${RETRY_INTERVAL_SEC:-30}
+      HEARTBEAT_INTERVAL_SEC: ${HEARTBEAT_INTERVAL_SEC:-30}
+      CAMERA_SYNC_SEC: ${CAMERA_SYNC_SEC:-30}
+      ZONES_RELOAD_SEC: ${ZONES_RELOAD_SEC:-30}
+      RECONNECT_SEC: ${RECONNECT_SEC:-5}
+      CAMERA_TIMEOUT_MS: ${CAMERA_TIMEOUT_MS:-5000}
+      CAMERA_OFFLINE_AFTER_SEC: ${CAMERA_OFFLINE_AFTER_SEC:-15}
+      WATCHDOG_INTERVAL_SEC: ${WATCHDOG_INTERVAL_SEC:-2}
+      PACE_FILES: ${PACE_FILES:-true}
+    volumes:
+      - nodedata:/app/data                    # БД SQLite: переживает остановку и пересоздание контейнера
+      - models:/app/models                    # веса YOLO: другая модель в YOLO_WEIGHTS скачается один раз
+      - ./videos:/videos:ro                   # тестовые видеофайлы: rtsp_url = /videos/video1.mp4
+    # Для GPU (NVIDIA Container Toolkit + сборка с CUDA-индексом torch):
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  # ---------- Тестовый стенд "центра" (docker compose --profile mock up -d) ----------
+  # Kafka + хранилище снимков + потребитель, который создаёт бакет, печатает сообщения узла и проверяет снимки.
+  # Смотреть вывод: docker compose logs -f mock-consumer
+
+  kafka:
+    profiles: ["mock"]
+    image: apache/kafka:3.9.0
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+
+  # Образы minio/minio и minio/mc удалены с Docker Hub, поэтому в стенде используется Silo -
+  # форк MinIO с тем же S3 API, теми же переменными MINIO_ROOT_* и командой запуска.
+  center-minio:
+    profiles: ["mock"]
+    image: docker.io/pgsty/silo:latest
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${CENTER_MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${CENTER_MINIO_SECRET_KEY:-minioadmin123}
+    volumes:
+      - centerminiodata:/data
+    ports:
+      - "127.0.0.1:9101:9001"   # веб-консоль: http://localhost:9101
+
+  mock-consumer:
+    profiles: ["mock"]
+    image: python:3.12-slim
+    restart: unless-stopped
+    depends_on:
+      - kafka
+      - center-minio
+    working_dir: /srv
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}
+      KAFKA_TOPIC_EVENTS: ${KAFKA_TOPIC_EVENTS:-node.events}
+      KAFKA_TOPIC_LOGS: ${KAFKA_TOPIC_LOGS:-node.events.log}
+      KAFKA_TOPIC_HEARTBEAT: ${KAFKA_TOPIC_HEARTBEAT:-node.heartbeat}
+      CENTER_MINIO_ENDPOINT: ${CENTER_MINIO_ENDPOINT:-center-minio:9000}
+      CENTER_MINIO_ACCESS_KEY: ${CENTER_MINIO_ACCESS_KEY:-minioadmin}
+      CENTER_MINIO_SECRET_KEY: ${CENTER_MINIO_SECRET_KEY:-minioadmin123}
+      CENTER_MINIO_BUCKET: ${CENTER_MINIO_BUCKET:-snapshots}
+    volumes:
+      - ./tools/mock_center.py:/srv/mock_center.py:ro
+    command: sh -c "pip install --no-cache-dir -q confluent-kafka minio && python -u mock_center.py"
+
+volumes:
+  nodedata:
+  models:
+  centerminiodata:

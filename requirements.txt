@@ -1,0 +1,6 @@
+ultralytics>=8.3
+opencv-python>=4.8
+numpy
+SQLAlchemy>=2.0
+confluent-kafka>=2.3
+minio>=7.2
