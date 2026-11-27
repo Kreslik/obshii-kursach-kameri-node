@@ -48,16 +48,20 @@ class CameraWorker(threading.Thread):
         self._status: Optional[str] = None
         self._last_touch = 0.0
 
-        # Состояние "камера отвечает" - его читает watchdog из другого потока.
-        #   up           - камера отвечает (или центру о ней ещё ничего не сообщали)
+        # Что центру известно о камере - это состояние читает watchdog из другого потока.
+        #   starting     - поток камеры только что запущен (старт узла, новая или заново включённая камера):
+        #                  первый кадр -> лог Viable=true ("камера работает")
+        #   up           - центру сообщили, что камера работает
         #   down_pending - watchdog обнаружил простой и записывает лог Viable=false
-        #   down         - в БД последним записан Viable=false: ждём кадры, чтобы записать Viable=true
-        # После перезапуска узла состояние берётся из БД, чтобы центр не остался с "камера выключена".
+        #   down         - в БД последним записан Viable=false: первый кадр -> лог Viable=true
+        # После перезапуска узла камера, о которой центр знает "выключена", остаётся в down (повторного
+        # Viable=false не будет), все остальные начинают со starting.
         self._alive_lock = threading.Lock()
         self._started_mono = time.monotonic()
         self._started_wall = utcnow()
         self._last_frame_mono = self._started_mono
-        self._link = "down" if db.get_last_viable(camera.id) is False else "up"
+        self._link = "down" if db.get_last_viable(camera.id) is False else "starting"
+        self._link_before_pending = "starting"
         self._recovery_retry_at = 0.0
 
     def stop(self) -> None:
@@ -69,30 +73,32 @@ class CameraWorker(threading.Thread):
         now = time.monotonic()
         with self._alive_lock:
             self._last_frame_mono = now
-            recovered = self._link == "down"
-        if recovered and now >= self._recovery_retry_at:
-            self._report_recovery(now)
+            link = self._link
+        if link in ("starting", "down") and now >= self._recovery_retry_at:
+            self._report_working(now, was_down=(link == "down"))
 
-    def _report_recovery(self, now: float) -> None:
-        """Кадры вернулись после простоя: записываем лог Viable=true."""
+    def _report_working(self, now: float, was_down: bool) -> None:
+        """Пришёл кадр, а центр ещё не знает, что камера работает (запуск или конец простоя): лог Viable=true."""
         try:
             entry = db.create_shutdown_log(self.camera_id, utcnow(), viable=True)
         except Exception:
-            log.exception("камера %s: не удалось записать включение камеры, повторим", self.camera_id)
+            log.exception("камера %s: не удалось записать лог о работе камеры, повторим", self.camera_id)
             self._recovery_retry_at = now + 5
             return
         with self._alive_lock:
             self._link = "up"
         self._status = None  # заставим _touch записать online в БД сразу
-        log.info("камера %s: поток восстановлен, запись %s", self.camera_id, entry.id[:8])
+        log.info("камера %s: %s, запись %s", self.camera_id,
+                 "поток восстановлен" if was_down else "камера работает", entry.id[:8])
         self.notify_sender()
 
     def check_outage(self, offline_after: float) -> Optional[datetime]:
         """Вызывает watchdog. Если кадров нет дольше offline_after секунд, возвращает время начала
         простоя (один раз за простой), иначе None."""
         with self._alive_lock:
-            if self._link != "up" or time.monotonic() - self._last_frame_mono < offline_after:
+            if self._link not in ("starting", "up") or time.monotonic() - self._last_frame_mono < offline_after:
                 return None
+            self._link_before_pending = self._link
             self._link = "down_pending"
             return self._started_wall + timedelta(seconds=self._last_frame_mono - self._started_mono)
 
@@ -106,7 +112,7 @@ class CameraWorker(threading.Thread):
         """Лог Viable=false не удалось сохранить: watchdog попробует снова."""
         with self._alive_lock:
             if self._link == "down_pending":
-                self._link = "up"
+                self._link = self._link_before_pending
 
     # ---------- жизненный цикл ----------
 

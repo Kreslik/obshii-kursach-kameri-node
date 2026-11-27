@@ -183,7 +183,9 @@ assert hb and all(set(h) == {"Sender", "Time"} for h in hb), "heartbeat: тол�
 assert hb[0]["Sender"] == 7 and isinstance(hb[0]["Sender"], int) and hb[0]["Time"].endswith("Z")
 assert len(hb) >= 2, "heartbeat должен уходить регулярно"
 assert fakedb.cameras[1].status == "offline" and fakedb.cameras[1].last_frame_time is not None
-assert not fakedb.shutdown_logs, "конец тестового файла не считается простоем"
+assert [(e.camera_id, e.viable) for e in fakedb.shutdown_logs] == [(1, True)], \
+    "при запуске уходит один лог Viable=true; конец тестового файла простоем не считается"
+assert [m["Viable"] for m in pub.of("node.events.log")] == [True]
 print("event:", {k: v for k, v in events[0].items()})
 print("OK: uuid, снимок в MinIO центра до JSON, буфер пуст, heartbeat в Kafka")
 
@@ -292,5 +294,31 @@ print("shutdown_logs:", [(e.id[:8], e.viable, e.is_sended) for e in logs])
 assert [e.viable for e in logs] == [False, True], "новый Viable=false писать не нужно, только Viable=true"
 assert [m["Viable"] for m in pub.of("node.events.log")] == [True], "в Kafka уходит только новый лог"
 print("OK: после перезапуска узел помнит, что камера числилась выключенной, и сообщает о её включении")
+
+print("\n===== H: при запуске и при добавлении камеры уходит лог Viable=true =====")
+# H1: камера уже была включена до перезапуска - при запуске всё равно сообщаем, что она работает
+up, pub, buf = setup(camera_url=VIDEO)
+old = fakedb.create_shutdown_log(1, utcnow(), viable=True)
+old.is_sended = True
+n = Node(up, pub, buf); n.start()
+t0 = time.monotonic()
+while len(fakedb.shutdown_logs) < 2 and time.monotonic() - t0 < 5: time.sleep(0.1)
+time.sleep(1.5)
+assert [e.viable for e in sorted(fakedb.shutdown_logs, key=lambda e: e.time)] == [True, True]
+assert [m["Viable"] for m in pub.of("node.events.log")] == [True], "новый лог при запуске ушёл в Kafka"
+print("H1 OK: перезапуск узла -> лог Viable=true, даже если раньше камера тоже была включена")
+
+# H2: камеру добавили, пока узел работает
+fakedb.cameras[2] = NS(id=2, name="Камера 2", rtsp_url=VIDEO, is_active=True, status="offline", last_frame_time=None)
+n.mgr.sync()                                       # в проде это делает основной цикл раз в CAMERA_SYNC_SEC
+t0 = time.monotonic()
+while not any(e.camera_id == 2 for e in fakedb.shutdown_logs) and time.monotonic() - t0 < 5: time.sleep(0.1)
+time.sleep(1.5)
+n.shutdown()
+cam2 = [e for e in fakedb.shutdown_logs if e.camera_id == 2]
+assert len(cam2) == 1 and cam2[0].viable is True and cam2[0].is_sended, cam2
+msgs = [m for m in pub.of("node.events.log") if m["Camera_id"] == 2]
+assert len(msgs) == 1 and msgs[0]["Viable"] is True and msgs[0]["Sender"] == 7
+print("H2 OK: добавленная камера сообщила Viable=true один раз")
 
 print("\nПАЙПЛАЙН: ВСЕ ТЕСТЫ ПРОЙДЕНЫ")
