@@ -1,4 +1,4 @@
-"""Раз в HEARTBEAT_INTERVAL_SEC сообщает центру через Kafka, что узел жив: отправляет Sender и Time."""
+"""Раз в HEARTBEAT_INTERVAL_SEC сообщает центру через Kafka, что узел жив: отправляет node_id и Time."""
 import logging
 import threading
 
@@ -19,7 +19,7 @@ class HeartbeatSender(threading.Thread):
         while not self.stop_event.is_set():
             try:
                 ok = self.publisher.send(
-                    self.cfg.topic_heartbeat, str(self.cfg.sender_id), messages.heartbeat_message(self.cfg)
+                    self.cfg.topic_heartbeat, str(self.cfg.node_id), messages.heartbeat_message(self.cfg)
                 )
             except Exception:
                 log.exception("ошибка heartbeat")

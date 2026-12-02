@@ -1,4 +1,4 @@
-"""Следит за таблицей cameras: запускает потоки для активных камер, останавливает отключённые."""
+"""Следит за таблицей cameras: запускает поток на каждую камеру, останавливает потоки удалённых камер."""
 import logging
 import threading
 from typing import Dict, List
@@ -24,7 +24,7 @@ class CameraManager:
             return list(self._workers.values())
 
     def sync(self) -> None:
-        cameras = {c.id: c for c in db.get_active_cameras()}
+        cameras = {c.id: c for c in db.get_cameras()}
 
         with self._lock:
             current = dict(self._workers)
@@ -32,7 +32,7 @@ class CameraManager:
         for cam_id, worker in current.items():
             camera = cameras.get(cam_id)
             if camera is None or worker.url != camera.rtsp_url:
-                log.info("камера %s: отключена или изменён адрес, останавливаем", cam_id)
+                log.info("камера %s: удалена или изменён адрес, останавливаем", cam_id)
                 worker.stop()
                 worker.join(timeout=5)
                 with self._lock:

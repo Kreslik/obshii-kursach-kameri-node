@@ -48,7 +48,7 @@ for i in range(60):
 vw.release()
 
 CFG = dataclasses.replace(
-    load_config(sender_id=7), frame_step=5, cooldown_sec=1.0, retry_interval_sec=1.0,
+    load_config(node_id=7), frame_step=5, cooldown_sec=1.0, retry_interval_sec=1.0,
     heartbeat_interval_sec=1.0, reconnect_sec=0.5, camera_timeout_ms=1000,
     camera_offline_after_sec=1.5, watchdog_interval_sec=0.5, pace_files=True, zones_reload_sec=30,
 )
@@ -85,7 +85,7 @@ class FakePublisher:
             return False
         fk = payload.get("file")
         if fk is not None and fk not in self.uploader.objects:
-            self.violations.append(payload["id"])
+            self.violations.append(payload["event_id"])
         self.messages.append((topic, key, payload, now))
         return True
 
@@ -108,7 +108,7 @@ OUT = Person(240, 100, 280, 200, 0.8)   # низ рамки (0.81, 0.83): спр
 
 def setup(camera_url=VIDEO, with_zone=False):
     fakedb.reset()
-    fakedb.cameras[1] = NS(id=1, name="Камера 1", rtsp_url=camera_url, is_active=True, status="offline", last_frame_time=None)
+    fakedb.cameras[1] = NS(id=1, name="Камера 1", rtsp_url=camera_url, is_active=False, last_frame_time=None)
     if with_zone:  # охраняемая территория - левая половина кадра
         fakedb.zones.append(NS(id=7, camera_id=1, name="Двор", polygons=[[[0, 0], [0.5, 0], [0.5, 1], [0, 1]]]))
     uploader = FakeUploader()
@@ -163,15 +163,15 @@ def check_uuid(value):
 # ======================================================================
 print("\n===== A: зон нет, человек в кадре всё время =====")
 up, pub, buf = run(lambda n: [IN])
-events = pub.of("node.events")
+events = pub.of("camera.detections")
 d = fakedb.detections
 print("detections:", [(x.id[:8], x.zone_id, x.person_count, x.is_alert, x.is_sended) for x in d])
 assert 2 <= len(d) <= 4 and all(x.is_alert and x.zone_id is None and x.is_sended for x in d)
-assert len(events) == len(d) and len({e["id"] for e in events}) == len(d)
+assert len(events) == len(d) and len({e["event_id"] for e in events}) == len(d)
 for e in events:
-    check_uuid(e["id"])
-    assert set(e) == {"id", "camera_id", "zone_id", "detected_time", "person_count", "confidence", "is_alert", "file", "Sender"}, set(e)
-    assert e["Sender"] == 7 and isinstance(e["Sender"], int) and e["camera_id"] == 1 and e["zone_id"] is None
+    check_uuid(e["event_id"])
+    assert set(e) == {"event_id", "node_id", "camera_id", "detected_time", "people_count", "confidence", "is_alert", "file"}, set(e)
+    assert e["node_id"] == 7 and isinstance(e["node_id"], int) and e["camera_id"] == 1
     assert e["detected_time"].endswith("Z") and e["is_alert"] is True and 0 < e["confidence"] <= 1
     assert e["file"] in up.objects and up.objects[e["file"]][:2] == b"\xff\xd8", "снимок должен лежать в MinIO центра"
     assert e["file"].startswith("7/cam1/") and e["file"].endswith(".jpg")
@@ -179,13 +179,15 @@ assert pub.violations == [], "JSON ушёл раньше снимка"
 assert buf.stats() == (0, 0), f"после загрузки буфер должен быть пуст: {buf.stats()}"
 assert all(m[1] == "7" for m in pub.messages), "ключ сообщения = номер подстанции"
 hb = pub.of("node.heartbeat")
-assert hb and all(set(h) == {"Sender", "Time"} for h in hb), "heartbeat: только Sender и Time"
-assert hb[0]["Sender"] == 7 and isinstance(hb[0]["Sender"], int) and hb[0]["Time"].endswith("Z")
+assert hb and all(set(h) == {"node_id", "Time"} for h in hb), "heartbeat: только node_id и Time"
+assert hb[0]["node_id"] == 7 and isinstance(hb[0]["node_id"], int) and hb[0]["Time"].endswith("Z")
 assert len(hb) >= 2, "heartbeat должен уходить регулярно"
-assert fakedb.cameras[1].status == "offline" and fakedb.cameras[1].last_frame_time is not None
-assert [(e.camera_id, e.viable) for e in fakedb.shutdown_logs] == [(1, True)], \
-    "при запуске уходит один лог Viable=true; конец тестового файла простоем не считается"
-assert [m["Viable"] for m in pub.of("node.events.log")] == [True]
+assert fakedb.cameras[1].is_active is False and fakedb.cameras[1].last_frame_time is not None
+assert [(e.camera_id, e.is_active) for e in fakedb.shutdown_logs] == [(1, True)], \
+    "при запуске уходит один лог is_active=true; конец тестового файла простоем не считается"
+assert [m["is_active"] for m in pub.of("camera.status")] == [True]
+assert fakedb.status_history[0] == (1, False), "при старте потока is_active сбрасывается в false"
+assert (1, True) in fakedb.status_history, "после первого кадра cameras.is_active = true"
 print("event:", {k: v for k, v in events[0].items()})
 print("OK: uuid, снимок в MinIO центра до JSON, буфер пуст, heartbeat в Kafka")
 
@@ -197,8 +199,7 @@ assert {(x.zone_id, x.is_alert) for x in d[:2]} == {(7, True), (None, False)}
 assert d[0].frame_key == d[1].frame_key, "записи одного кадра ссылаются на один снимок"
 assert all(x.is_sended for x in d) and pub.violations == []
 assert len(up.put_calls) == len(set(up.put_calls)) == len({x.frame_key for x in d}), "каждый снимок заливается один раз"
-by_id = {e["id"]: e for e in pub.of("node.events")}
-assert {by_id[x.id]["zone_id"] for x in d[:2]} == {7, None}
+by_id = {e["event_id"]: e for e in pub.of("camera.detections")}
 assert {by_id[x.id]["is_alert"] for x in d[:2]} == {True, False}
 assert buf.stats() == (0, 0)
 print("OK: человек в зоне -> alert=true, за забором -> false; общий снимок залит один раз")
@@ -207,12 +208,12 @@ print("\n===== C: Kafka недоступна первые 3.5 c =====")
 up, pub, buf = run(lambda n: [IN, OUT], with_zone=True, kafka_down=3.5, wait=12)
 d = fakedb.detections
 t0 = pub.attempts[0][0]
-att_down = [t for t, topic in pub.attempts if topic == "node.events" and t < t0 + 3.5]
-print(f"detections: {len(d)}, попыток отправки событий при недоступной Kafka: {len(att_down)} (за 3.5 c, retry раз в 1 c), доставлено: {len(pub.of('node.events'))}")
-assert len(d) >= 4 and all(x.is_sended for x in d) and len(pub.of("node.events")) == len(d)
+att_down = [t for t, topic in pub.attempts if topic == "camera.detections" and t < t0 + 3.5]
+print(f"detections: {len(d)}, попыток отправки событий при недоступной Kafka: {len(att_down)} (за 3.5 c, retry раз в 1 c), доставлено: {len(pub.of('camera.detections'))}")
+assert len(d) >= 4 and all(x.is_sended for x in d) and len(pub.of("camera.detections")) == len(d)
 assert len(att_down) <= 5, "при недоступной Kafka повторы событий должны идти не чаще retry_interval, а не на каждую новую запись"
 assert len(up.put_calls) == len(set(up.put_calls)), "снимок не должен заливаться повторно, пока Kafka недоступна"
-order = [e["id"] for e in pub.of("node.events")]
+order = [e["event_id"] for e in pub.of("camera.detections")]
 alert_ids = {x.id for x in d if x.is_alert}
 first_plain = next(i for i, x in enumerate(order) if x not in alert_ids)
 assert all(x in alert_ids for x in order[:first_plain]), "тревоги должны уходить первыми"
@@ -223,7 +224,7 @@ print("\n===== D: MinIO центра недоступен первые 3 c, Kafk
 t_start = time.monotonic()
 up, pub, buf = run(lambda n: [IN, OUT], with_zone=True, minio_down=3.0, wait=12)
 d = fakedb.detections
-event_times = [m[3] for m in pub.messages if m[0] == "node.events"]
+event_times = [m[3] for m in pub.messages if m[0] == "camera.detections"]
 print(f"detections: {len(d)}, первое событие в Kafka через {min(event_times) - t_start:.1f} c после старта")
 assert all(x.is_sended for x in d) and len(event_times) == len(d)
 assert min(event_times) >= t_start + 3.0 - 0.1, "JSON не должен уходить, пока снимок не залит"
@@ -242,9 +243,9 @@ n = Node(up, pub, buf, cameras=False); n.start()
 t0 = time.monotonic()
 while fakedb.count_unsent_detections() and time.monotonic() - t0 < 6: time.sleep(0.2)
 n.shutdown()
-res = {e["file"] for e in pub.of("node.events")}
+res = {e["file"] for e in pub.of("camera.detections")}
 print("file в сообщениях:", sorted(map(str, res)))
-assert len(pub.of("node.events")) == 3 and all(x.is_sended for x in fakedb.detections)
+assert len(pub.of("camera.detections")) == 3 and all(x.is_sended for x in fakedb.detections)
 assert res == {"test-node/cam1/20261124/uploaded.jpg", None}, "залитый снимок сохраняется, потерянный заменяется на null"
 assert pub.violations == [] and not up.put_calls
 print("OK: после перезапуска записи доотправлены; снимок, залитый до остановки, сохранён, потерянный -> frame_key = null")
@@ -256,33 +257,33 @@ pub.down_until = time.monotonic() + 3.0
 n = Node(up, pub, buf); n.start()
 time.sleep(5.0)
 logs = list(fakedb.shutdown_logs)
-print("shutdown_logs:", [(e.id[:8], e.camera_id, e.viable, e.is_sended) for e in logs])
-assert len(logs) == 1 and logs[0].viable is False, f"один лог Viable=false на весь простой, получили {[(e.viable) for e in logs]}"
-assert fakedb.cameras[1].status == "offline" and logs[0].is_sended, "после восстановления Kafka лог должен уйти"
+print("shutdown_logs:", [(e.id[:8], e.camera_id, e.is_active, e.is_sended) for e in logs])
+assert len(logs) == 1 and logs[0].is_active is False, f"один лог is_active=false на весь простой, получили {[(e.is_active) for e in logs]}"
+assert fakedb.cameras[1].is_active is False and logs[0].is_sended, "после восстановления Kafka лог должен уйти"
 shutil.copy(VIDEO, later)                          # камера "включилась"
 t_on = time.monotonic()
 while len(fakedb.shutdown_logs) < 2 and time.monotonic() - t_on < 5: time.sleep(0.1)
 time.sleep(2.0)                                    # файл проигрывается мгновенно и по кругу, как переподключающийся поток
 logs = sorted(fakedb.shutdown_logs, key=lambda e: e.time)
-print("shutdown_logs:", [(e.id[:8], e.viable, e.is_sended) for e in logs])
-assert [e.viable for e in logs] == [False, True], "лог Viable=true записывается один раз, когда вернулись кадры"
+print("shutdown_logs:", [(e.id[:8], e.is_active, e.is_sended) for e in logs])
+assert [e.is_active for e in logs] == [False, True], "лог is_active=true записывается один раз, когда вернулись кадры"
 assert all(e.is_sended for e in logs)
-msgs = pub.of("node.events.log")
-assert [m["Viable"] for m in msgs] == [False, True], "сообщения уходят по порядку времени"
+msgs = pub.of("camera.status")
+assert [m["is_active"] for m in msgs] == [False, True], "сообщения уходят по порядку времени"
 for m in msgs:
-    assert set(m) == {"id", "Camera_id", "Time", "Viable", "Sender"}, set(m)
-    check_uuid(m["id"])
-    assert m["Camera_id"] == 1 and m["Sender"] == 7 and isinstance(m["Viable"], bool) and m["Time"].endswith("Z")
+    assert set(m) == {"event_id", "node_id", "camera_id", "Time", "is_active"}, set(m)
+    check_uuid(m["event_id"])
+    assert m["camera_id"] == 1 and m["node_id"] == 7 and isinstance(m["is_active"], bool) and m["Time"].endswith("Z")
 assert msgs[0]["Time"] < msgs[1]["Time"]
 new_statuses = [st for cid, st in fakedb.status_history]
-assert "online" in new_statuses, f"после возвращения кадров камера должна стать online: {new_statuses[:10]}"
+assert True in new_statuses, f"после возвращения кадров у камеры должен появиться is_active=true: {new_statuses[:10]}"
 n.shutdown()
-print("OK: Viable=false при пропаже кадров, Viable=true при возвращении, по одному разу, порядок сохранён")
+print("OK: is_active=false при пропаже кадров, is_active=true при возвращении, по одному разу, порядок сохранён")
 
 print("\n===== G: узел перезапущен, пока камера числится выключенной =====")
 up, pub, buf = setup(camera_url=VIDEO)
 t_off = utcnow()
-old = fakedb.create_shutdown_log(1, t_off, viable=False)
+old = fakedb.create_shutdown_log(1, t_off, is_active=False)
 old.is_sended = True                               # о выключении центру уже сообщили до перезапуска
 n = Node(up, pub, buf); n.start()
 t0 = time.monotonic()
@@ -290,35 +291,35 @@ while len(fakedb.shutdown_logs) < 2 and time.monotonic() - t0 < 5: time.sleep(0.
 time.sleep(1.5)
 n.shutdown()
 logs = sorted(fakedb.shutdown_logs, key=lambda e: e.time)
-print("shutdown_logs:", [(e.id[:8], e.viable, e.is_sended) for e in logs])
-assert [e.viable for e in logs] == [False, True], "новый Viable=false писать не нужно, только Viable=true"
-assert [m["Viable"] for m in pub.of("node.events.log")] == [True], "в Kafka уходит только новый лог"
+print("shutdown_logs:", [(e.id[:8], e.is_active, e.is_sended) for e in logs])
+assert [e.is_active for e in logs] == [False, True], "новый is_active=false писать не нужно, только is_active=true"
+assert [m["is_active"] for m in pub.of("camera.status")] == [True], "в Kafka уходит только новый лог"
 print("OK: после перезапуска узел помнит, что камера числилась выключенной, и сообщает о её включении")
 
-print("\n===== H: при запуске и при добавлении камеры уходит лог Viable=true =====")
+print("\n===== H: при запуске и при добавлении камеры уходит лог is_active=true =====")
 # H1: камера уже была включена до перезапуска - при запуске всё равно сообщаем, что она работает
 up, pub, buf = setup(camera_url=VIDEO)
-old = fakedb.create_shutdown_log(1, utcnow(), viable=True)
+old = fakedb.create_shutdown_log(1, utcnow(), is_active=True)
 old.is_sended = True
 n = Node(up, pub, buf); n.start()
 t0 = time.monotonic()
 while len(fakedb.shutdown_logs) < 2 and time.monotonic() - t0 < 5: time.sleep(0.1)
 time.sleep(1.5)
-assert [e.viable for e in sorted(fakedb.shutdown_logs, key=lambda e: e.time)] == [True, True]
-assert [m["Viable"] for m in pub.of("node.events.log")] == [True], "новый лог при запуске ушёл в Kafka"
-print("H1 OK: перезапуск узла -> лог Viable=true, даже если раньше камера тоже была включена")
+assert [e.is_active for e in sorted(fakedb.shutdown_logs, key=lambda e: e.time)] == [True, True]
+assert [m["is_active"] for m in pub.of("camera.status")] == [True], "новый лог при запуске ушёл в Kafka"
+print("H1 OK: перезапуск узла -> лог is_active=true, даже если раньше камера тоже была включена")
 
 # H2: камеру добавили, пока узел работает
-fakedb.cameras[2] = NS(id=2, name="Камера 2", rtsp_url=VIDEO, is_active=True, status="offline", last_frame_time=None)
+fakedb.cameras[2] = NS(id=2, name="Камера 2", rtsp_url=VIDEO, is_active=False, last_frame_time=None)
 n.mgr.sync()                                       # в проде это делает основной цикл раз в CAMERA_SYNC_SEC
 t0 = time.monotonic()
 while not any(e.camera_id == 2 for e in fakedb.shutdown_logs) and time.monotonic() - t0 < 5: time.sleep(0.1)
 time.sleep(1.5)
 n.shutdown()
 cam2 = [e for e in fakedb.shutdown_logs if e.camera_id == 2]
-assert len(cam2) == 1 and cam2[0].viable is True and cam2[0].is_sended, cam2
-msgs = [m for m in pub.of("node.events.log") if m["Camera_id"] == 2]
-assert len(msgs) == 1 and msgs[0]["Viable"] is True and msgs[0]["Sender"] == 7
-print("H2 OK: добавленная камера сообщила Viable=true один раз")
+assert len(cam2) == 1 and cam2[0].is_active is True and cam2[0].is_sended, cam2
+msgs = [m for m in pub.of("camera.status") if m["camera_id"] == 2]
+assert len(msgs) == 1 and msgs[0]["is_active"] is True and msgs[0]["node_id"] == 7
+print("H2 OK: добавленная камера сообщила is_active=true один раз")
 
 print("\nПАЙПЛАЙН: ВСЕ ТЕСТЫ ПРОЙДЕНЫ")

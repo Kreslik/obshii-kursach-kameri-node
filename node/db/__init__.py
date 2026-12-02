@@ -1,4 +1,4 @@
-"""Слой БД. Снаружи используется как `from node import db` -> `db.get_active_cameras()` и т. д.
+"""Слой БД. Снаружи используется как `from node import db` -> `db.get_cameras()` и т. д.
 
     models.py      - таблицы
     session.py     - подключение, init_db, session_scope
@@ -9,15 +9,15 @@ from node.db.repository import (
     count_unsent_by_frame_key,
     create_detections,
     create_shutdown_log,
-    get_active_cameras,
-    get_last_viable,
+    get_cameras,
+    get_last_camera_state,
     get_stats,
     get_unsent_detections,
     get_unsent_shutdown_logs,
     get_zones,
     mark_detection_sent,
     mark_shutdown_log_sent,
-    touch_camera,
+    set_camera_state,
 )
 from node.db.session import init_db, session_scope
 
@@ -25,6 +25,6 @@ __all__ = [
     "Camera", "Detection", "ShutdownLog", "Zone",
     "init_db", "session_scope",
     "count_unsent_by_frame_key", "create_detections", "create_shutdown_log",
-    "get_active_cameras", "get_last_viable", "get_stats", "get_unsent_detections",
-    "get_unsent_shutdown_logs", "get_zones", "mark_detection_sent", "mark_shutdown_log_sent", "touch_camera",
+    "get_cameras", "get_last_camera_state", "get_stats", "get_unsent_detections",
+    "get_unsent_shutdown_logs", "get_zones", "mark_detection_sent", "mark_shutdown_log_sent", "set_camera_state",
 ]

@@ -21,8 +21,8 @@ class Camera(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(100), unique=True)
     rtsp_url: Mapped[str] = mapped_column(String(500))  # RTSP-адрес (для тестов можно путь к видеофайлу)
-    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
-    status: Mapped[str] = mapped_column(String(20), default="offline")  # online / offline
+    # есть ли сейчас видеопоток: true - кадры приходят, false - потока нет. Поле ведёт сам узел.
+    is_active: Mapped[bool] = mapped_column(Boolean, default=False)
     last_frame_time: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
     zones: Mapped[List["Zone"]] = relationship(back_populates="camera", cascade="all, delete-orphan")
@@ -59,16 +59,17 @@ class Detection(Base):
 
 
 class ShutdownLog(Base):
-    """Камера выключилась (viable = false) или включилась снова (viable = true). Уходит в центр сообщением в Kafka."""
+    """Видеопоток камеры пропал (is_active = false) или появился (is_active = true).
+    Уходит в центр сообщением в топик camera.status."""
 
     __tablename__ = "shutdown_logs"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
     camera_id: Mapped[int] = mapped_column(ForeignKey("cameras.id"))
     time: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # когда камера выключилась / включилась
-    # Поля viable и is_sended добавлены сверх диаграммы: viable входит в сообщение центру, а is_sended нужен,
-    # чтобы доотправлять лог, пока центр недоступен.
-    viable: Mapped[bool] = mapped_column(Boolean)  # true - камера включилась, false - выключилась
+    # Поля is_active и is_sended добавлены сверх диаграммы: is_active входит в сообщение центру, а is_sended нужен,
+    # чтобы доотправлять запись, пока центр недоступен.
+    is_active: Mapped[bool] = mapped_column(Boolean)  # true - видеопоток появился, false - пропал
     is_sended: Mapped[bool] = mapped_column(Boolean, default=False)
 
     __table_args__ = (Index("ix_shutdown_logs_unsent", "is_sended", "time"),)

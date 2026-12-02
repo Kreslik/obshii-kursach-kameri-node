@@ -5,7 +5,7 @@ from types import SimpleNamespace as NS
 
 _lock = threading.RLock()
 cameras, zones, detections, shutdown_logs = {}, [], [], []
-status_history = []   # (camera_id, status) в порядке записи: тесты не ловят статус выборкой
+status_history = []   # (camera_id, is_active) в порядке записи: тесты не ловят состояние выборкой
 
 
 def reset():
@@ -13,9 +13,9 @@ def reset():
         cameras.clear(); zones.clear(); detections.clear(); shutdown_logs.clear(); status_history.clear()
 
 
-def get_active_cameras():
+def get_cameras():
     with _lock:
-        return [c for c in cameras.values() if c.is_active]
+        return list(cameras.values())
 
 
 def get_zones(camera_id):
@@ -23,10 +23,10 @@ def get_zones(camera_id):
         return [z for z in zones if z.camera_id == camera_id]
 
 
-def touch_camera(camera_id, status, last_frame_time=None):
+def set_camera_state(camera_id, is_active, last_frame_time=None):
     with _lock:
-        cameras[camera_id].status = status
-        status_history.append((camera_id, status))
+        cameras[camera_id].is_active = is_active
+        status_history.append((camera_id, is_active))
         if last_frame_time is not None:
             cameras[camera_id].last_frame_time = last_frame_time
 
@@ -63,17 +63,17 @@ def count_unsent_by_frame_key(frame_key):
         return sum(1 for d in detections if d.frame_key == frame_key and not d.is_sended)
 
 
-def create_shutdown_log(camera_id, time, viable):
+def create_shutdown_log(camera_id, time, is_active):
     with _lock:
-        entry = NS(id=str(uuid.uuid4()), camera_id=camera_id, time=time, viable=viable, is_sended=False)
+        entry = NS(id=str(uuid.uuid4()), camera_id=camera_id, time=time, is_active=is_active, is_sended=False)
         shutdown_logs.append(entry)
         return entry
 
 
-def get_last_viable(camera_id):
+def get_last_camera_state(camera_id):
     with _lock:
         rows = sorted((e for e in shutdown_logs if e.camera_id == camera_id), key=lambda e: (e.time, e.id))
-        return rows[-1].viable if rows else None
+        return rows[-1].is_active if rows else None
 
 
 def get_unsent_shutdown_logs(limit):

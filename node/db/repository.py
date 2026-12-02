@@ -10,9 +10,10 @@ from node.db.session import session_scope
 
 # ---------- камеры и зоны ----------
 
-def get_active_cameras() -> List[Camera]:
+def get_cameras() -> List[Camera]:
+    """Все камеры из таблицы. Поле is_active здесь не фильтр, а состояние видеопотока, которое ведёт узел."""
     with session_scope() as s:
-        return list(s.scalars(select(Camera).where(Camera.is_active.is_(True)).order_by(Camera.id)))
+        return list(s.scalars(select(Camera).order_by(Camera.id)))
 
 
 def get_zones(camera_id: int) -> List[Zone]:
@@ -20,8 +21,8 @@ def get_zones(camera_id: int) -> List[Zone]:
         return list(s.scalars(select(Zone).where(Zone.camera_id == camera_id).order_by(Zone.id)))
 
 
-def touch_camera(camera_id: int, status: str, last_frame_time: Optional[datetime] = None) -> None:
-    values = {"status": status}
+def set_camera_state(camera_id: int, is_active: bool, last_frame_time: Optional[datetime] = None) -> None:
+    values = {"is_active": is_active}
     if last_frame_time is not None:
         values["last_frame_time"] = last_frame_time
     with session_scope() as s:
@@ -67,9 +68,9 @@ def count_unsent_by_frame_key(frame_key: str) -> int:
 
 # ---------- логи "камера не отвечает" ----------
 
-def create_shutdown_log(camera_id: int, time: datetime, viable: bool) -> ShutdownLog:
+def create_shutdown_log(camera_id: int, time: datetime, is_active: bool) -> ShutdownLog:
     with session_scope() as s:
-        entry = ShutdownLog(camera_id=camera_id, time=time, viable=viable, is_sended=False)
+        entry = ShutdownLog(camera_id=camera_id, time=time, is_active=is_active, is_sended=False)
         s.add(entry)
         s.flush()
         return entry
@@ -87,10 +88,10 @@ def get_unsent_shutdown_logs(limit: int) -> List[ShutdownLog]:
         return list(s.scalars(stmt))
 
 
-def get_last_viable(camera_id: int) -> Optional[bool]:
-    """Что узел последним сообщил центру о камере: True - включена, False - выключена, None - ничего."""
+def get_last_camera_state(camera_id: int) -> Optional[bool]:
+    """Что узел последним записал о камере: True - видеопоток есть, False - потока нет, None - ничего."""
     stmt = (
-        select(ShutdownLog.viable)
+        select(ShutdownLog.is_active)
         .where(ShutdownLog.camera_id == camera_id)
         .order_by(ShutdownLog.time.desc(), ShutdownLog.id.desc())
         .limit(1)

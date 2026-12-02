@@ -23,7 +23,7 @@ class KafkaPublisher:
 
     @classmethod
     def from_config(cls, cfg) -> "KafkaPublisher":
-        return cls(cfg.kafka_bootstrap, f"substation-{cfg.sender_id}", cfg.kafka_delivery_timeout_ms, cfg.kafka_extra)
+        return cls(cfg.kafka_bootstrap, f"substation-{cfg.node_id}", cfg.kafka_delivery_timeout_ms, cfg.kafka_extra)
 
     def send(self, topic: str, key: str, payload: dict) -> bool:
         outcome = {}

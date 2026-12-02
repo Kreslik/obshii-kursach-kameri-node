@@ -11,6 +11,7 @@ from typing import Dict, List, Optional
 import cv2
 
 from node import db
+from node.cameras.urls import safe_url
 from node.timeutil import utcnow
 from node.vision.zones import build_shapes, find_zone
 
@@ -45,22 +46,22 @@ class CameraWorker(threading.Thread):
         self._zone_shapes = []
         self._zones_loaded_at: Optional[float] = None
         self._groups: Dict[Optional[int], _GroupState] = {}  # ключ: id зоны или None
-        self._status: Optional[str] = None
+        self._stream: Optional[bool] = None   # что последним записано в cameras.is_active
         self._last_touch = 0.0
 
         # Что центру известно о камере - это состояние читает watchdog из другого потока.
-        #   starting     - поток камеры только что запущен (старт узла, новая или заново включённая камера):
-        #                  первый кадр -> лог Viable=true ("камера работает")
-        #   up           - центру сообщили, что камера работает
-        #   down_pending - watchdog обнаружил простой и записывает лог Viable=false
-        #   down         - в БД последним записан Viable=false: первый кадр -> лог Viable=true
-        # После перезапуска узла камера, о которой центр знает "выключена", остаётся в down (повторного
-        # Viable=false не будет), все остальные начинают со starting.
+        #   starting     - поток камеры только что запущен (старт узла, новая камера, смена адреса):
+        #                  первый кадр -> запись is_active=true ("видеопоток есть")
+        #   up           - центру сообщили, что видеопоток есть
+        #   down_pending - watchdog обнаружил простой и записывает запись is_active=false
+        #   down         - в БД последним записано is_active=false: первый кадр -> запись is_active=true
+        # После перезапуска узла камера, о которой центр знает "потока нет", остаётся в down (повторного
+        # is_active=false не будет), все остальные начинают со starting.
         self._alive_lock = threading.Lock()
         self._started_mono = time.monotonic()
         self._started_wall = utcnow()
         self._last_frame_mono = self._started_mono
-        self._link = "down" if db.get_last_viable(camera.id) is False else "starting"
+        self._link = "down" if db.get_last_camera_state(camera.id) is False else "starting"
         self._link_before_pending = "starting"
         self._recovery_retry_at = 0.0
 
@@ -78,16 +79,16 @@ class CameraWorker(threading.Thread):
             self._report_working(now, was_down=(link == "down"))
 
     def _report_working(self, now: float, was_down: bool) -> None:
-        """Пришёл кадр, а центр ещё не знает, что камера работает (запуск или конец простоя): лог Viable=true."""
+        """Пришёл кадр, а центр ещё не знает, что видеопоток есть (запуск или конец простоя): запись is_active=true."""
         try:
-            entry = db.create_shutdown_log(self.camera_id, utcnow(), viable=True)
+            entry = db.create_shutdown_log(self.camera_id, utcnow(), is_active=True)
         except Exception:
             log.exception("камера %s: не удалось записать лог о работе камеры, повторим", self.camera_id)
             self._recovery_retry_at = now + 5
             return
         with self._alive_lock:
             self._link = "up"
-        self._status = None  # заставим _touch записать online в БД сразу
+        self._stream = None  # заставим _set_stream записать is_active=true в БД сразу
         log.info("камера %s: %s, запись %s", self.camera_id,
                  "поток восстановлен" if was_down else "камера работает", entry.id[:8])
         self.notify_sender()
@@ -103,13 +104,13 @@ class CameraWorker(threading.Thread):
             return self._started_wall + timedelta(seconds=self._last_frame_mono - self._started_mono)
 
     def outage_logged(self) -> None:
-        """Watchdog записал лог Viable=false."""
+        """Watchdog записал is_active=false."""
         with self._alive_lock:
             if self._link == "down_pending":
                 self._link = "down"
 
     def reset_outage_report(self) -> None:
-        """Лог Viable=false не удалось сохранить: watchdog попробует снова."""
+        """Запись is_active=false не удалось сохранить: watchdog попробует снова."""
         with self._alive_lock:
             if self._link == "down_pending":
                 self._link = self._link_before_pending
@@ -127,8 +128,9 @@ class CameraWorker(threading.Thread):
 
     def run(self) -> None:
         is_file = os.path.isfile(self.url)
-        log.info("камера %s: старт (%s)", self.camera_id, self.url)
+        log.info("камера %s: старт (%s)", self.camera_id, safe_url(self.url))
         try:
+            self._set_stream(False)   # в БД мог остаться устаревший is_active=true: пока не пришёл кадр, потока нет
             while not self.stop_event.is_set():
                 cap = self._open()
                 if cap.isOpened():
@@ -139,8 +141,8 @@ class CameraWorker(threading.Thread):
                     finally:
                         cap.release()
                 else:
-                    log.warning("камера %s: не удалось открыть источник %s", self.camera_id, self.url)
-                self._touch("offline")
+                    log.warning("камера %s: не удалось открыть источник %s", self.camera_id, safe_url(self.url))
+                self._set_stream(False)
                 if is_file:
                     self.finished = True  # файл не переоткрываем
                     break
@@ -148,7 +150,7 @@ class CameraWorker(threading.Thread):
                     log.warning("камера %s: нет потока, переподключение через %s с", self.camera_id, self.cfg.reconnect_sec)
                     self.stop_event.wait(self.cfg.reconnect_sec)
         finally:
-            self._touch("offline")
+            self._set_stream(False)
             log.info("камера %s: остановлена", self.camera_id)
 
     def _read_loop(self, cap, is_file: bool) -> None:
@@ -170,15 +172,16 @@ class CameraWorker(threading.Thread):
                 return
             self._mark_alive()
             if frame is not None:
-                self._touch("online")
+                self._set_stream(True)
                 self._process(frame)
             idx += 1
 
-    def _touch(self, status: str) -> None:
+    def _set_stream(self, is_active: bool) -> None:
+        """Обновляет cameras.is_active (есть ли видеопоток) и last_frame_time; не чаще раза в TOUCH_INTERVAL_SEC."""
         now = time.monotonic()
-        if status != self._status or now - self._last_touch >= TOUCH_INTERVAL_SEC:
-            db.touch_camera(self.camera_id, status, utcnow() if status == "online" else None)
-            self._status = status
+        if is_active != self._stream or now - self._last_touch >= TOUCH_INTERVAL_SEC:
+            db.set_camera_state(self.camera_id, is_active, utcnow() if is_active else None)
+            self._stream = is_active
             self._last_touch = now
 
     # ---------- обработка кадра ----------
@@ -264,6 +267,6 @@ class CameraWorker(threading.Thread):
         if not ok:
             log.error("камера %s: не удалось закодировать кадр в jpg", self.camera_id)
             return None
-        key = f"{self.cfg.sender_id}/cam{self.camera_id}/{ts:%Y%m%d}/{uuid.uuid4()}.jpg"
+        key = f"{self.cfg.node_id}/cam{self.camera_id}/{ts:%Y%m%d}/{uuid.uuid4()}.jpg"
         self.buffer.put(key, buf.tobytes(), alert=any(is_alert(k) for k in groups))
         return key

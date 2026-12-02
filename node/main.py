@@ -18,8 +18,8 @@ from node.vision.detector import PersonDetector
 def parse_args():
     parser = argparse.ArgumentParser(prog="python -m node", description="Узел подстанции: видеомониторинг")
     parser.add_argument(
-        "--sender", "-s", type=int,
-        help="номер подстанции (поле Sender в сообщениях); если не указан, берётся из переменной SENDER_ID",
+        "--node-id", "-n", type=int,
+        help="номер подстанции (поле node_id в сообщениях); если не указан, берётся из переменной NODE_ID",
     )
     return parser.parse_args()
 
@@ -29,14 +29,14 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s [%(threadName)s] %(message)s")
     log = logging.getLogger("main")
 
-    cfg = load_config(sender_id=args.sender)
+    cfg = load_config(node_id=args.node_id)
     db.init_db(cfg.db_url)
 
     stop = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: stop.set())
 
-    log.info("подстанция %s: загрузка модели %s", cfg.sender_id, cfg.yolo_weights)
+    log.info("подстанция %s: загрузка модели %s", cfg.node_id, cfg.yolo_weights)
     detector = PersonDetector(cfg.yolo_weights, cfg.conf)
 
     buffer = MemorySnapshotBuffer(cfg.snapshot_memory_mb * 1024 * 1024)

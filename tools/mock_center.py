@@ -17,8 +17,8 @@ from confluent_kafka import Consumer, KafkaError
 from minio import Minio
 
 env = os.environ.get
-topic_events = env("KAFKA_TOPIC_EVENTS", "node.events")
-topic_logs = env("KAFKA_TOPIC_LOGS", "node.events.log")
+topic_detections = env("KAFKA_TOPIC_DETECTIONS", "camera.detections")
+topic_status = env("KAFKA_TOPIC_CAMERA_STATUS", "camera.status")
 topic_heartbeat = env("KAFKA_TOPIC_HEARTBEAT", "node.heartbeat")
 bucket = env("CENTER_MINIO_BUCKET", "snapshots")
 
@@ -33,7 +33,7 @@ consumer = Consumer({
     "group.id": "mock-center",
     "auto.offset.reset": "earliest",
 })
-consumer.subscribe([topic_events, topic_logs, topic_heartbeat])
+consumer.subscribe([topic_detections, topic_status, topic_heartbeat])
 
 running = True
 signal.signal(signal.SIGTERM, lambda *_: globals().update(running=False))
@@ -76,18 +76,18 @@ try:
             continue
         data = json.loads(msg.value().decode("utf-8"))
         topic = msg.topic()
-        if topic == topic_events:
-            repeat = " (ПОВТОР)" if data["id"] in seen else ""
-            seen.add(data["id"])
-            print(f"EVENT{repeat} id={data['id'][:8]} Sender={data['Sender']} камера={data['camera_id']} зона={data['zone_id']} "
-                  f"людей={data['person_count']} conf={data['confidence']} alert={data['is_alert']} "
+        if topic == topic_detections:
+            repeat = " (ПОВТОР)" if data["event_id"] in seen else ""
+            seen.add(data["event_id"])
+            print(f"DETECTION{repeat} event_id={data['event_id'][:8]} node_id={data['node_id']} камера={data['camera_id']} "
+                  f"людей={data['people_count']} conf={data['confidence']} alert={data['is_alert']} "
                   f"время={data['detected_time']} | {image_state(data['file'])}", flush=True)
-        elif topic == topic_logs:
-            repeat = " (ПОВТОР)" if data["id"] in seen else ""
-            seen.add(data["id"])
-            state = "ВКЛЮЧИЛАСЬ" if data["Viable"] else "ВЫКЛЮЧИЛАСЬ"
-            print(f"LOG{repeat} id={data['id'][:8]} Sender={data['Sender']}: камера {data['Camera_id']} {state} в {data['Time']}", flush=True)
+        elif topic == topic_status:
+            repeat = " (ПОВТОР)" if data["event_id"] in seen else ""
+            seen.add(data["event_id"])
+            state = "ВИДЕОПОТОК ЕСТЬ" if data["is_active"] else "ВИДЕОПОТОКА НЕТ"
+            print(f"CAMERA{repeat} event_id={data['event_id'][:8]} node_id={data['node_id']}: камера {data['camera_id']} {state} в {data['Time']}", flush=True)
         else:
-            print(f"HEARTBEAT Sender={data['Sender']} Time={data['Time']}", flush=True)
+            print(f"HEARTBEAT node_id={data['node_id']} Time={data['Time']}", flush=True)
 finally:
     consumer.close()

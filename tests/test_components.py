@@ -11,6 +11,7 @@ sys.path.insert(0, os.path.join(ROOT, "tests", "fakes"))  # поддельные
 import confluent_kafka
 import minio
 
+from node.cameras.urls import safe_url
 from node.center.kafka_publisher import KafkaPublisher
 from node.config import load_config
 from node.storage import CenterImageUploader, MemorySnapshotBuffer, UploadError
@@ -76,20 +77,28 @@ confluent_kafka.Producer.mode = "noack"
 assert pub.send("node.events", "node-1", {"id": "u4"}) is False
 confluent_kafka.Producer.mode = "ok"
 print("KafkaPublisher: настройки (acks=all, идемпотентность, таймаут), успех, ошибка доставки, переполнение очереди, нет подтверждения - OK")
+# ---------- пароль камеры не попадает в журнал ----------
+assert safe_url("rtsp://admin:pa%40ss@10.0.0.5:554/s?channel=1&subtype=0") == "rtsp://admin:***@10.0.0.5:554/s?channel=1&subtype=0"
+assert safe_url("rtsp://admin:secret@[fe80::1]:554/x") == "rtsp://admin:***@[fe80::1]:554/x"
+assert safe_url("rtsp://10.0.0.5/stream") == "rtsp://10.0.0.5/stream"
+assert safe_url("/videos/video1.mp4") == "/videos/video1.mp4"
+assert "secret" not in safe_url("rtsp://u:secret@h/x")
+print("safe_url: пароль в адресе камеры скрывается, адреса без пароля не меняются - OK")
+
 # ---------- номер подстанции ----------
-os.environ.pop("SENDER_ID", None)
-for bad in (lambda: load_config(), lambda: load_config(sender_id=-1)):
+os.environ.pop("NODE_ID", None)
+for bad in (lambda: load_config(), lambda: load_config(node_id=-1)):
     try:
         bad(); raise SystemExit("ожидали отказ: номер подстанции не задан или некорректен")
     except SystemExit as e:
         assert "подстанции" in str(e), e
-os.environ["SENDER_ID"] = "12"
-assert load_config().sender_id == 12, "из переменной SENDER_ID"
-assert load_config(sender_id=5).sender_id == 5, "аргумент важнее переменной"
-os.environ["SENDER_ID"] = "abc"
+os.environ["NODE_ID"] = "12"
+assert load_config().node_id == 12, "из переменной NODE_ID"
+assert load_config(node_id=5).node_id == 5, "аргумент важнее переменной"
+os.environ["NODE_ID"] = "abc"
 try:
-    load_config(); raise SystemExit("ожидали отказ для нечислового SENDER_ID")
+    load_config(); raise SystemExit("ожидали отказ для нечислового NODE_ID")
 except SystemExit as e:
     assert "целым числом" in str(e)
-print("Номер подстанции: аргумент, SENDER_ID, отказ без номера / с нечисловым / отрицательным - OK")
+print("Номер подстанции: аргумент, NODE_ID, отказ без номера / с нечисловым / отрицательным - OK")
 print("\nКОМПОНЕНТЫ: ВСЕ ТЕСТЫ ПРОЙДЕНЫ")

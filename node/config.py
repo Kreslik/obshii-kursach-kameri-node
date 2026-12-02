@@ -9,15 +9,15 @@ DEFAULT_DB_URL = "sqlite:///data/node.db"
 
 @dataclass(frozen=True)
 class Config:
-    sender_id: int                   # номер подстанции (поле Sender в сообщениях); задаётся при запуске
+    node_id: int                   # номер подстанции (поле node_id в сообщениях); задаётся при запуске
     db_url: str                      # строка подключения SQLAlchemy (SQLite)
 
     # Kafka: все сообщения в центр (события, логи, heartbeat) идут продюсером
     kafka_bootstrap: str             # host:port[,host:port]
     kafka_extra: dict                # доп. настройки librdkafka (SASL/SSL и т. п.), JSON в KAFKA_CONFIG_JSON
     kafka_delivery_timeout_ms: int   # сколько ждём подтверждения доставки одного сообщения
-    topic_events: str
-    topic_logs: str
+    topic_detections: str            # детекции людей
+    topic_camera_status: str         # камера: есть видеопоток / нет
     topic_heartbeat: str
 
     # MinIO центра: сюда узел заливает снимки перед отправкой события
@@ -53,12 +53,12 @@ def get_db_url() -> str:
     return os.environ.get("DB_URL", DEFAULT_DB_URL)
 
 
-def _resolve_sender(sender_id: Optional[int]) -> int:
-    """Номер подстанции: аргумент запуска (--sender), иначе переменная SENDER_ID. Значения по умолчанию нет:
+def _resolve_node_id(node_id: Optional[int]) -> int:
+    """Номер подстанции: аргумент запуска (--node-id), иначе переменная NODE_ID. Значения по умолчанию нет:
     ошибочный номер исказил бы все сообщения."""
-    raw = sender_id if sender_id is not None else os.environ.get("SENDER_ID", "").strip()
+    raw = node_id if node_id is not None else os.environ.get("NODE_ID", "").strip()
     if raw in (None, ""):
-        raise SystemExit("Не задан номер подстанции: запустите с аргументом --sender N или задайте переменную SENDER_ID")
+        raise SystemExit("Не задан номер подстанции: запустите с аргументом --node-id N или задайте переменную NODE_ID")
     try:
         value = int(raw)
     except ValueError:
@@ -68,16 +68,16 @@ def _resolve_sender(sender_id: Optional[int]) -> int:
     return value
 
 
-def load_config(sender_id: Optional[int] = None) -> Config:
+def load_config(node_id: Optional[int] = None) -> Config:
     e = os.environ.get
     return Config(
-        sender_id=_resolve_sender(sender_id),
+        node_id=_resolve_node_id(node_id),
         db_url=get_db_url(),
         kafka_bootstrap=e("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092"),
         kafka_extra=json.loads(e("KAFKA_CONFIG_JSON", "{}") or "{}"),
         kafka_delivery_timeout_ms=int(e("KAFKA_DELIVERY_TIMEOUT_MS", "10000")),
-        topic_events=e("KAFKA_TOPIC_EVENTS", "node.events"),
-        topic_logs=e("KAFKA_TOPIC_LOGS", "node.events.log"),
+        topic_detections=e("KAFKA_TOPIC_DETECTIONS", "camera.detections"),
+        topic_camera_status=e("KAFKA_TOPIC_CAMERA_STATUS", "camera.status"),
         topic_heartbeat=e("KAFKA_TOPIC_HEARTBEAT", "node.heartbeat"),
         center_minio_endpoint=e("CENTER_MINIO_ENDPOINT", "localhost:9000"),
         center_minio_access_key=e("CENTER_MINIO_ACCESS_KEY", ""),

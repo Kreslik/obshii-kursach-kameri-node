@@ -1,7 +1,7 @@
-"""Сторож камер: если от камеры нет кадров дольше camera_offline_after_sec, пишет в shutdown_logs лог Viable=false.
+"""Сторож камер: если от камеры нет кадров дольше camera_offline_after_sec, пишет в shutdown_logs is_active=false.
 
 Работает отдельным потоком, потому что поток самой камеры может надолго зависнуть в чтении потока.
-Лог создаётся один раз за простой. Когда кадры вернутся, поток камеры сам запишет Viable=true.
+Запись создаётся один раз за простой. Когда кадры вернутся, поток камеры сам запишет is_active=true.
 """
 import logging
 import threading
@@ -28,8 +28,8 @@ class CameraWatchdog(threading.Thread):
                 if started is None:
                     continue
                 try:
-                    db.touch_camera(worker.camera_id, "offline")
-                    entry = db.create_shutdown_log(worker.camera_id, started, viable=False)
+                    db.set_camera_state(worker.camera_id, False)
+                    entry = db.create_shutdown_log(worker.camera_id, started, is_active=False)
                 except Exception:
                     log.exception("камера %s: не удалось записать простой, повторим", worker.camera_id)
                     worker.reset_outage_report()

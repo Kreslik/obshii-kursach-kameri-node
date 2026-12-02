@@ -4,7 +4,7 @@
   1. снимок заливается в MinIO центра (при неудаче повтор позже);
   2. когда снимок залит, JSON уходит в Kafka;
   3. после подтверждения доставки is_sended = true.
-Логи "камера не отвечает" идут первыми, потом тревоги, потом остальные детекции.
+Сообщения о видеопотоке камер (camera.status) идут первыми, потом тревоги, потом остальные детекции.
 """
 import logging
 import threading
@@ -58,7 +58,7 @@ class EventSender(threading.Thread):
             if not ok:
                 self._blocked_until = time.monotonic() + self.cfg.retry_interval_sec
 
-    # ---------- логи "камера не отвечает" ----------
+    # ---------- состояние видеопотока камер (camera.status) ----------
 
     def _flush_logs(self) -> bool:
         while not self.stop_event.is_set():
@@ -66,8 +66,8 @@ class EventSender(threading.Thread):
             if not batch:
                 return True
             for entry in batch:
-                message = messages.shutdown_log_message(self.cfg, entry)
-                if not self.publisher.send(self.cfg.topic_logs, str(self.cfg.sender_id), message):
+                message = messages.camera_status_message(self.cfg, entry)
+                if not self.publisher.send(self.cfg.topic_camera_status, str(self.cfg.node_id), message):
                     self._set_center_state(False)
                     return False
                 db.mark_shutdown_log_sent(entry.id)
@@ -87,8 +87,8 @@ class EventSender(threading.Thread):
                     if not ok:
                         self._set_center_state(False)
                         return False
-                    message = messages.event_message(self.cfg, detection, frame_key)
-                    if not self.publisher.send(self.cfg.topic_events, str(self.cfg.sender_id), message):
+                    message = messages.detection_message(self.cfg, detection, frame_key)
+                    if not self.publisher.send(self.cfg.topic_detections, str(self.cfg.node_id), message):
                         self._set_center_state(False)
                         return False
                     db.mark_detection_sent(detection.id)

@@ -1,13 +1,22 @@
+# Compose-файл СБОРОЧНОЙ машины (и проверки на тестовом стенде).
+# Собирает образ из исходников под именем substation-node (версий системы нет).
+# Файл для самой подстанции: substation/docker-compose.yml (без сборки и без стенда).
 services:
   node:
     build: .
+    image: substation-node
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
     environment:
-      SENDER_ID: "${SENDER_ID:?Укажите номер подстанции - переменную SENDER_ID в .env}"   # поле Sender в сообщениях
+      NODE_ID: "${NODE_ID:?Укажите номер подстанции - переменную NODE_ID в .env}"   # поле node_id в сообщениях
       DB_URL: sqlite:////app/data/node.db     # файл БД лежит в томе nodedata
       KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}
-      KAFKA_TOPIC_EVENTS: ${KAFKA_TOPIC_EVENTS:-node.events}
-      KAFKA_TOPIC_LOGS: ${KAFKA_TOPIC_LOGS:-node.events.log}
+      KAFKA_TOPIC_DETECTIONS: ${KAFKA_TOPIC_DETECTIONS:-camera.detections}
+      KAFKA_TOPIC_CAMERA_STATUS: ${KAFKA_TOPIC_CAMERA_STATUS:-camera.status}
       KAFKA_TOPIC_HEARTBEAT: ${KAFKA_TOPIC_HEARTBEAT:-node.heartbeat}
       KAFKA_CONFIG_JSON: ${KAFKA_CONFIG_JSON:-}
       CENTER_MINIO_ENDPOINT: ${CENTER_MINIO_ENDPOINT:-center-minio:9000}
@@ -90,8 +99,8 @@ services:
     working_dir: /srv
     environment:
       KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}
-      KAFKA_TOPIC_EVENTS: ${KAFKA_TOPIC_EVENTS:-node.events}
-      KAFKA_TOPIC_LOGS: ${KAFKA_TOPIC_LOGS:-node.events.log}
+      KAFKA_TOPIC_DETECTIONS: ${KAFKA_TOPIC_DETECTIONS:-camera.detections}
+      KAFKA_TOPIC_CAMERA_STATUS: ${KAFKA_TOPIC_CAMERA_STATUS:-camera.status}
       KAFKA_TOPIC_HEARTBEAT: ${KAFKA_TOPIC_HEARTBEAT:-node.heartbeat}
       CENTER_MINIO_ENDPOINT: ${CENTER_MINIO_ENDPOINT:-center-minio:9000}
       CENTER_MINIO_ACCESS_KEY: ${CENTER_MINIO_ACCESS_KEY:-minioadmin}

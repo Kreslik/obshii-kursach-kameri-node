@@ -1,0 +1,50 @@
+# Compose-файл ПОДСТАНЦИИ. Исходников и сборки здесь нет: используется готовый образ,
+# который привозится файлом (docker load) или скачивается из реестра (docker pull).
+# Рядом должен лежать файл .env (копия .env.example). Инструкция: docs/2-INSTALL.md
+name: substation   # фиксированное имя проекта: тома называются substation_nodedata и substation_models
+
+services:
+  node:
+    image: substation-node
+    restart: unless-stopped        # поднимается сам после перезагрузки (если запускается Docker)
+    environment:
+      NODE_ID: "${NODE_ID:?Укажите номер подстанции - переменную NODE_ID в .env}"
+      DB_URL: sqlite:////app/data/node.db     # файл БД лежит в томе nodedata
+      KAFKA_BOOTSTRAP_SERVERS: "${KAFKA_BOOTSTRAP_SERVERS:?Укажите адрес Kafka центра - KAFKA_BOOTSTRAP_SERVERS в .env}"
+      KAFKA_TOPIC_DETECTIONS: ${KAFKA_TOPIC_DETECTIONS:-camera.detections}
+      KAFKA_TOPIC_CAMERA_STATUS: ${KAFKA_TOPIC_CAMERA_STATUS:-camera.status}
+      KAFKA_TOPIC_HEARTBEAT: ${KAFKA_TOPIC_HEARTBEAT:-node.heartbeat}
+      KAFKA_CONFIG_JSON: ${KAFKA_CONFIG_JSON:-}
+      KAFKA_DELIVERY_TIMEOUT_MS: ${KAFKA_DELIVERY_TIMEOUT_MS:-10000}
+      CENTER_MINIO_ENDPOINT: "${CENTER_MINIO_ENDPOINT:?Укажите адрес MinIO центра - CENTER_MINIO_ENDPOINT в .env}"
+      CENTER_MINIO_ACCESS_KEY: "${CENTER_MINIO_ACCESS_KEY:?Укажите CENTER_MINIO_ACCESS_KEY в .env}"
+      CENTER_MINIO_SECRET_KEY: "${CENTER_MINIO_SECRET_KEY:?Укажите CENTER_MINIO_SECRET_KEY в .env}"
+      CENTER_MINIO_BUCKET: ${CENTER_MINIO_BUCKET:-snapshots}
+      CENTER_MINIO_SECURE: ${CENTER_MINIO_SECURE:-false}
+      SNAPSHOT_MEMORY_MB: ${SNAPSHOT_MEMORY_MB:-256}
+      JPEG_QUALITY: ${JPEG_QUALITY:-85}
+      YOLO_WEIGHTS: ${YOLO_WEIGHTS:-/app/models/yolo11n.pt}
+      YOLO_CONF: ${YOLO_CONF:-0.4}
+      FRAME_STEP: ${FRAME_STEP:-5}
+      DETECTION_COOLDOWN_SEC: ${DETECTION_COOLDOWN_SEC:-5}
+      RETRY_INTERVAL_SEC: ${RETRY_INTERVAL_SEC:-30}
+      HEARTBEAT_INTERVAL_SEC: ${HEARTBEAT_INTERVAL_SEC:-30}
+      CAMERA_SYNC_SEC: ${CAMERA_SYNC_SEC:-30}
+      ZONES_RELOAD_SEC: ${ZONES_RELOAD_SEC:-30}
+      RECONNECT_SEC: ${RECONNECT_SEC:-5}
+      CAMERA_TIMEOUT_MS: ${CAMERA_TIMEOUT_MS:-5000}
+      CAMERA_OFFLINE_AFTER_SEC: ${CAMERA_OFFLINE_AFTER_SEC:-15}
+      WATCHDOG_INTERVAL_SEC: ${WATCHDOG_INTERVAL_SEC:-2}
+      PACE_FILES: ${PACE_FILES:-true}
+    volumes:
+      - nodedata:/app/data         # БД SQLite (камеры, зоны, детекции, логи): переживает перезапуск и обновление
+      - models:/app/models         # веса YOLO
+    logging:                       # без ограничения журнал Docker растёт бесконечно
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+volumes:
+  nodedata:
+  models:
