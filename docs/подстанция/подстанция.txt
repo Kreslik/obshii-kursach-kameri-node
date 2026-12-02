@@ -58,7 +58,7 @@ cameras -(captures)- shutdown_logs | 1:N
 
 
 Интерфейсы с центром:
-kafka, топик camera.detections | передаются детекции | формат: json (event_id, node_id, camera_id, detected_time, person_count, confidence, is_alert, file)
+kafka, топик camera.detections | передаются детекции | формат: json (event_id, node_id, camera_id, detected_time, people_count, confidence, is_alert, file)
 kafka, топик camera.status | включение и выключение камеры | формат: json (event_id, node_id, camera_id, time, is_active)
 kafka, топик node.heartbeat | сигнал, что узел жив | формат: json (node_id, time)
 MinIO, бакет frames | снимок | объект jpg по ключу <node_id>/cam<id>/<YYYYMMDD>/<uuid>.jpg
