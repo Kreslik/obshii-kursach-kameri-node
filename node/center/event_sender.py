@@ -67,7 +67,7 @@ class EventSender(threading.Thread):
                 return True
             for entry in batch:
                 message = messages.camera_status_message(self.cfg, entry)
-                if not self.publisher.send(self.cfg.topic_camera_status, str(self.cfg.node_id), message):
+                if not self.publisher.send(self.cfg.topic_camera_status, f"{self.cfg.node_id}:{entry.camera_id}", message):
                     self._set_center_state(False)
                     return False
                 db.mark_shutdown_log_sent(entry.id)
@@ -88,7 +88,7 @@ class EventSender(threading.Thread):
                         self._set_center_state(False)
                         return False
                     message = messages.detection_message(self.cfg, detection, frame_key)
-                    if not self.publisher.send(self.cfg.topic_detections, str(self.cfg.node_id), message):
+                    if not self.publisher.send(self.cfg.topic_detections, f"{self.cfg.node_id}:{detection.camera_id}", message):
                         self._set_center_state(False)
                         return False
                     db.mark_detection_sent(detection.id)

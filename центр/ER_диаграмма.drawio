@@ -1,0 +1,442 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram name="ER - центр" id="central-er">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageScale="1" pageWidth="2320" pageHeight="2110">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="ER-диаграмма базы данных центра" style="text;fontFamily=Arial;fontSize=32;fontStyle=1;align=center;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="300" y="18" width="1720" height="55" />
+        </mxCell>
+        <mxCell id="fk0" edge="1" parent="1" source="substations" target="edge_nodes" style="edgeStyle=none;rounded=0;strokeColor=#333333;strokeWidth=1.35;startArrow=ERmandOne;endArrow=ERzeroToMany;startSize=24;endSize=24;exitX=0.5;exitY=1.0;exitPerimeter=0;entryX=0.5;entryY=0.0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fk1" edge="1" parent="1" source="edge_nodes" target="cameras" style="edgeStyle=none;rounded=0;strokeColor=#333333;strokeWidth=1.35;startArrow=ERmandOne;endArrow=ERzeroToMany;startSize=24;endSize=24;exitX=0.5;exitY=1.0;exitPerimeter=0;entryX=0.5;entryY=0.0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fk2" edge="1" parent="1" source="substations" target="access_requests" style="edgeStyle=none;rounded=0;strokeColor=#333333;strokeWidth=1.35;startArrow=ERmandOne;endArrow=ERzeroToMany;startSize=24;endSize=24;exitX=1.0;exitY=0.48582995951417;exitPerimeter=0;entryX=0.0;entryY=0.22357723577235772;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="740" y="280" />
+              <mxPoint x="740" y="760" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fk3" edge="1" parent="1" source="request_types" target="access_requests" style="edgeStyle=none;rounded=0;strokeColor=#333333;strokeWidth=1.35;startArrow=ERmandOne;endArrow=ERzeroToMany;startSize=24;endSize=24;exitX=0.5;exitY=1.0;exitPerimeter=0;entryX=0.5;entryY=0.0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fk4" edge="1" parent="1" source="users" target="access_requests" style="edgeStyle=none;rounded=0;strokeColor=#333333;strokeWidth=1.35;startArrow=ERmandOne;endArrow=ERzeroToMany;startSize=24;endSize=24;exitX=0.0;exitY=0.5397727272727273;exitPerimeter=0;entryX=1.0;entryY=0.4369918699186992;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="1540" y="350" />
+              <mxPoint x="1540" y="865" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fk5" edge="1" parent="1" source="cameras" target="detections" style="edgeStyle=none;rounded=0;strokeColor=#333333;strokeWidth=1.35;startArrow=ERmandOne;endArrow=ERzeroToMany;startSize=24;endSize=24;exitX=1.0;exitY=0.42586750788643535;exitPerimeter=0;entryX=0.0;entryY=0.4780361757105943;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="800" y="1325" />
+              <mxPoint x="800" y="1475" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fk6" edge="1" parent="1" source="edge_nodes" target="detections" style="edgeStyle=none;rounded=0;strokeColor=#333333;strokeWidth=1.35;startArrow=ERmandOne;endArrow=ERzeroToMany;startSize=24;endSize=24;exitX=1.0;exitY=0.5362776025236593;exitPerimeter=0;entryX=0.0;entryY=0.37467700258397935;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="650" y="820" />
+              <mxPoint x="650" y="1435" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fk7" edge="1" parent="1" source="access_requests" target="detections" style="edgeStyle=none;rounded=0;strokeColor=#333333;strokeWidth=1.35;startArrow=ERzeroToOne;endArrow=ERzeroToMany;startSize=24;endSize=24;exitX=0.5;exitY=1.0;exitPerimeter=0;entryX=0.5;entryY=0.0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fk8" edge="1" parent="1" source="cameras" target="camera_log" style="edgeStyle=none;rounded=0;strokeColor=#333333;strokeWidth=1.35;startArrow=ERmandOne;endArrow=ERzeroToMany;startSize=24;endSize=24;exitX=0.5;exitY=1.0;exitPerimeter=0;entryX=0.5;entryY=0.0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fk9" edge="1" parent="1" source="edge_nodes" target="camera_log" style="edgeStyle=none;rounded=0;strokeColor=#333333;strokeWidth=1.35;startArrow=ERmandOne;endArrow=ERzeroToMany;startSize=24;endSize=24;exitX=0.0;exitY=0.5362776025236593;exitPerimeter=0;entryX=0.0;entryY=0.5263157894736842;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="35" y="820" />
+              <mxPoint x="35" y="1820" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fk10" edge="1" parent="1" source="detections" target="alerts" style="edgeStyle=none;rounded=0;strokeColor=#333333;strokeWidth=1.35;startArrow=ERmandOne;endArrow=ERzeroToOne;startSize=24;endSize=24;exitX=1.0;exitY=0.27648578811369506;exitPerimeter=0;entryX=0.0;entryY=0.4331983805668016;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fk11" edge="1" parent="1" source="users" target="alerts" style="edgeStyle=none;rounded=0;strokeColor=#333333;strokeWidth=1.35;startArrow=ERzeroToOne;endArrow=ERzeroToMany;startSize=24;endSize=24;exitX=1.0;exitY=0.6534090909090909;exitPerimeter=0;entryX=1.0;entryY=0.5668016194331984;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="2260" y="390" />
+              <mxPoint x="2260" y="1430" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fk12" edge="1" parent="1" source="users" target="audit_log" style="edgeStyle=none;rounded=0;strokeColor=#333333;strokeWidth=1.35;startArrow=ERzeroToOne;endArrow=ERzeroToMany;startSize=24;endSize=24;exitX=0.5;exitY=1.0;exitPerimeter=0;entryX=0.5;entryY=0.0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="users" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#444444;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1730" y="160" width="450" height="352" />
+        </mxCell>
+        <mxCell id="users_title" value="Пользователи&#10;users" style="text;whiteSpace=wrap;fontFamily=Arial;fontSize=23;fontStyle=2;align=center;verticalAlign=middle;" vertex="1" parent="users">
+          <mxGeometry as="geometry" x="0" y="0" width="450" height="72" />
+        </mxCell>
+        <mxCell id="users_rule" edge="1" parent="users" style="endArrow=none;strokeColor=#444444;">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="0" y="72" />
+            <mxPoint as="targetPoint" x="450" y="72" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="users_id" value="Код пользователя (PK)" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="users">
+          <mxGeometry as="geometry" x="10" y="72" width="430" height="35" />
+        </mxCell>
+        <mxCell id="users_login" value="Логин (UK)" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="users">
+          <mxGeometry as="geometry" x="10" y="107" width="430" height="35" />
+        </mxCell>
+        <mxCell id="users_password_hash" value="Хеш пароля" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="users">
+          <mxGeometry as="geometry" x="10" y="142" width="430" height="35" />
+        </mxCell>
+        <mxCell id="users_full_name" value="ФИО" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="users">
+          <mxGeometry as="geometry" x="10" y="177" width="430" height="35" />
+        </mxCell>
+        <mxCell id="users_role" value="Роль" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="users">
+          <mxGeometry as="geometry" x="10" y="212" width="430" height="35" />
+        </mxCell>
+        <mxCell id="users_is_blocked" value="Блокировка" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="users">
+          <mxGeometry as="geometry" x="10" y="247" width="430" height="35" />
+        </mxCell>
+        <mxCell id="users_created_at" value="Дата создания" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="users">
+          <mxGeometry as="geometry" x="10" y="282" width="430" height="35" />
+        </mxCell>
+        <mxCell id="users_last_login_at" value="Последний вход *" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="users">
+          <mxGeometry as="geometry" x="10" y="317" width="430" height="35" />
+        </mxCell>
+        <mxCell id="substations" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#444444;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="90" y="160" width="450" height="247" />
+        </mxCell>
+        <mxCell id="substations_title" value="Подстанции&#10;substations" style="text;whiteSpace=wrap;fontFamily=Arial;fontSize=23;fontStyle=2;align=center;verticalAlign=middle;" vertex="1" parent="substations">
+          <mxGeometry as="geometry" x="0" y="0" width="450" height="72" />
+        </mxCell>
+        <mxCell id="substations_rule" edge="1" parent="substations" style="endArrow=none;strokeColor=#444444;">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="0" y="72" />
+            <mxPoint as="targetPoint" x="450" y="72" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="substations_id" value="Код подстанции (PK)" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="substations">
+          <mxGeometry as="geometry" x="10" y="72" width="430" height="35" />
+        </mxCell>
+        <mxCell id="substations_code" value="Учётный код (UK)" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="substations">
+          <mxGeometry as="geometry" x="10" y="107" width="430" height="35" />
+        </mxCell>
+        <mxCell id="substations_name" value="Название" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="substations">
+          <mxGeometry as="geometry" x="10" y="142" width="430" height="35" />
+        </mxCell>
+        <mxCell id="substations_address" value="Адрес *" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="substations">
+          <mxGeometry as="geometry" x="10" y="177" width="430" height="35" />
+        </mxCell>
+        <mxCell id="substations_is_active" value="Активность" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="substations">
+          <mxGeometry as="geometry" x="10" y="212" width="430" height="35" />
+        </mxCell>
+        <mxCell id="request_types" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#444444;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="910" y="160" width="450" height="142" />
+        </mxCell>
+        <mxCell id="request_types_title" value="Типы заявок&#10;request_types" style="text;whiteSpace=wrap;fontFamily=Arial;fontSize=23;fontStyle=2;align=center;verticalAlign=middle;" vertex="1" parent="request_types">
+          <mxGeometry as="geometry" x="0" y="0" width="450" height="72" />
+        </mxCell>
+        <mxCell id="request_types_rule" edge="1" parent="request_types" style="endArrow=none;strokeColor=#444444;">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="0" y="72" />
+            <mxPoint as="targetPoint" x="450" y="72" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="request_types_id" value="Код типа заявки (PK)" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="request_types">
+          <mxGeometry as="geometry" x="10" y="72" width="430" height="35" />
+        </mxCell>
+        <mxCell id="request_types_name" value="Название (UK)" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="request_types">
+          <mxGeometry as="geometry" x="10" y="107" width="430" height="35" />
+        </mxCell>
+        <mxCell id="edge_nodes" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#444444;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="90" y="650" width="450" height="317" />
+        </mxCell>
+        <mxCell id="edge_nodes_title" value="Узлы подстанций&#10;edge_nodes" style="text;whiteSpace=wrap;fontFamily=Arial;fontSize=23;fontStyle=2;align=center;verticalAlign=middle;" vertex="1" parent="edge_nodes">
+          <mxGeometry as="geometry" x="0" y="0" width="450" height="72" />
+        </mxCell>
+        <mxCell id="edge_nodes_rule" edge="1" parent="edge_nodes" style="endArrow=none;strokeColor=#444444;">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="0" y="72" />
+            <mxPoint as="targetPoint" x="450" y="72" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_nodes_id" value="Код узла (PK)" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="edge_nodes">
+          <mxGeometry as="geometry" x="10" y="72" width="430" height="35" />
+        </mxCell>
+        <mxCell id="edge_nodes_substation_id" value="Код подстанции (FK)" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="edge_nodes">
+          <mxGeometry as="geometry" x="10" y="107" width="430" height="35" />
+        </mxCell>
+        <mxCell id="edge_nodes_name" value="Название" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="edge_nodes">
+          <mxGeometry as="geometry" x="10" y="142" width="430" height="35" />
+        </mxCell>
+        <mxCell id="edge_nodes_api_key_hash" value="Хеш ключа узла *" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="edge_nodes">
+          <mxGeometry as="geometry" x="10" y="177" width="430" height="35" />
+        </mxCell>
+        <mxCell id="edge_nodes_status" value="Статус" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="edge_nodes">
+          <mxGeometry as="geometry" x="10" y="212" width="430" height="35" />
+        </mxCell>
+        <mxCell id="edge_nodes_last_heartbeat_at" value="Время последней связи *" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="edge_nodes">
+          <mxGeometry as="geometry" x="10" y="247" width="430" height="35" />
+        </mxCell>
+        <mxCell id="edge_nodes_is_active" value="Активность" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="edge_nodes">
+          <mxGeometry as="geometry" x="10" y="282" width="430" height="35" />
+        </mxCell>
+        <mxCell id="cameras" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#444444;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="90" y="1190" width="450" height="317" />
+        </mxCell>
+        <mxCell id="cameras_title" value="Камеры&#10;cameras" style="text;whiteSpace=wrap;fontFamily=Arial;fontSize=23;fontStyle=2;align=center;verticalAlign=middle;" vertex="1" parent="cameras">
+          <mxGeometry as="geometry" x="0" y="0" width="450" height="72" />
+        </mxCell>
+        <mxCell id="cameras_rule" edge="1" parent="cameras" style="endArrow=none;strokeColor=#444444;">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="0" y="72" />
+            <mxPoint as="targetPoint" x="450" y="72" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="cameras_node_id" value="Код узла (PK, FK)" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="cameras">
+          <mxGeometry as="geometry" x="10" y="72" width="430" height="35" />
+        </mxCell>
+        <mxCell id="cameras_camera_id" value="Код камеры (PK)" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="cameras">
+          <mxGeometry as="geometry" x="10" y="107" width="430" height="35" />
+        </mxCell>
+        <mxCell id="cameras_name" value="Название" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="cameras">
+          <mxGeometry as="geometry" x="10" y="142" width="430" height="35" />
+        </mxCell>
+        <mxCell id="cameras_rtsp_url" value="Адрес видеопотока *" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="cameras">
+          <mxGeometry as="geometry" x="10" y="177" width="430" height="35" />
+        </mxCell>
+        <mxCell id="cameras_is_active" value="Камера доступна" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="cameras">
+          <mxGeometry as="geometry" x="10" y="212" width="430" height="35" />
+        </mxCell>
+        <mxCell id="cameras_last_frame_at" value="Время последнего кадра *" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="cameras">
+          <mxGeometry as="geometry" x="10" y="247" width="430" height="35" />
+        </mxCell>
+        <mxCell id="cameras_status_at" value="Время состояния *" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="cameras">
+          <mxGeometry as="geometry" x="10" y="282" width="430" height="35" />
+        </mxCell>
+        <mxCell id="access_requests" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#444444;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="910" y="650" width="450" height="492" />
+        </mxCell>
+        <mxCell id="access_requests_title" value="Заявки на доступ&#10;access_requests" style="text;whiteSpace=wrap;fontFamily=Arial;fontSize=23;fontStyle=2;align=center;verticalAlign=middle;" vertex="1" parent="access_requests">
+          <mxGeometry as="geometry" x="0" y="0" width="450" height="72" />
+        </mxCell>
+        <mxCell id="access_requests_rule" edge="1" parent="access_requests" style="endArrow=none;strokeColor=#444444;">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="0" y="72" />
+            <mxPoint as="targetPoint" x="450" y="72" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="access_requests_id" value="Код заявки (PK)" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="access_requests">
+          <mxGeometry as="geometry" x="10" y="72" width="430" height="35" />
+        </mxCell>
+        <mxCell id="access_requests_substation_id" value="Код подстанции (FK)" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="access_requests">
+          <mxGeometry as="geometry" x="10" y="107" width="430" height="35" />
+        </mxCell>
+        <mxCell id="access_requests_type_id" value="Код типа заявки (FK)" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="access_requests">
+          <mxGeometry as="geometry" x="10" y="142" width="430" height="35" />
+        </mxCell>
+        <mxCell id="access_requests_created_by" value="Код автора (FK)" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="access_requests">
+          <mxGeometry as="geometry" x="10" y="177" width="430" height="35" />
+        </mxCell>
+        <mxCell id="access_requests_responsible" value="Ответственный" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="access_requests">
+          <mxGeometry as="geometry" x="10" y="212" width="430" height="35" />
+        </mxCell>
+        <mxCell id="access_requests_people_count" value="Количество людей" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="access_requests">
+          <mxGeometry as="geometry" x="10" y="247" width="430" height="35" />
+        </mxCell>
+        <mxCell id="access_requests_valid_from" value="Начало срока действия" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="access_requests">
+          <mxGeometry as="geometry" x="10" y="282" width="430" height="35" />
+        </mxCell>
+        <mxCell id="access_requests_valid_to" value="Конец срока действия" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="access_requests">
+          <mxGeometry as="geometry" x="10" y="317" width="430" height="35" />
+        </mxCell>
+        <mxCell id="access_requests_status" value="Статус" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="access_requests">
+          <mxGeometry as="geometry" x="10" y="352" width="430" height="35" />
+        </mxCell>
+        <mxCell id="access_requests_admin_comment" value="Комментарий администратора *" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="access_requests">
+          <mxGeometry as="geometry" x="10" y="387" width="430" height="35" />
+        </mxCell>
+        <mxCell id="access_requests_updated_at" value="Время изменения" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="access_requests">
+          <mxGeometry as="geometry" x="10" y="422" width="430" height="35" />
+        </mxCell>
+        <mxCell id="access_requests_deleted_at" value="Время удаления *" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="access_requests">
+          <mxGeometry as="geometry" x="10" y="457" width="430" height="35" />
+        </mxCell>
+        <mxCell id="detections" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#444444;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="910" y="1290" width="450" height="387" />
+        </mxCell>
+        <mxCell id="detections_title" value="Детекции&#10;detections" style="text;whiteSpace=wrap;fontFamily=Arial;fontSize=23;fontStyle=2;align=center;verticalAlign=middle;" vertex="1" parent="detections">
+          <mxGeometry as="geometry" x="0" y="0" width="450" height="72" />
+        </mxCell>
+        <mxCell id="detections_rule" edge="1" parent="detections" style="endArrow=none;strokeColor=#444444;">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="0" y="72" />
+            <mxPoint as="targetPoint" x="450" y="72" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="detections_id" value="Код детекции (PK)" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="detections">
+          <mxGeometry as="geometry" x="10" y="72" width="430" height="35" />
+        </mxCell>
+        <mxCell id="detections_node_id" value="Код узла (FK)" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="detections">
+          <mxGeometry as="geometry" x="10" y="107" width="430" height="35" />
+        </mxCell>
+        <mxCell id="detections_camera_id" value="Код камеры (FK)" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="detections">
+          <mxGeometry as="geometry" x="10" y="142" width="430" height="35" />
+        </mxCell>
+        <mxCell id="detections_matched_request_id" value="Код подходящей заявки (FK) *" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="detections">
+          <mxGeometry as="geometry" x="10" y="177" width="430" height="35" />
+        </mxCell>
+        <mxCell id="detections_detected_at" value="Время обнаружения" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="detections">
+          <mxGeometry as="geometry" x="10" y="212" width="430" height="35" />
+        </mxCell>
+        <mxCell id="detections_received_at" value="Время получения" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="detections">
+          <mxGeometry as="geometry" x="10" y="247" width="430" height="35" />
+        </mxCell>
+        <mxCell id="detections_person_count" value="Количество людей" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="detections">
+          <mxGeometry as="geometry" x="10" y="282" width="430" height="35" />
+        </mxCell>
+        <mxCell id="detections_confidence" value="Уверенность модели" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="detections">
+          <mxGeometry as="geometry" x="10" y="317" width="430" height="35" />
+        </mxCell>
+        <mxCell id="detections_file" value="Ключ снимка" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="detections">
+          <mxGeometry as="geometry" x="10" y="352" width="430" height="35" />
+        </mxCell>
+        <mxCell id="camera_log" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#444444;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="90" y="1690" width="450" height="247" />
+        </mxCell>
+        <mxCell id="camera_log_title" value="Журнал камер&#10;camera_log" style="text;whiteSpace=wrap;fontFamily=Arial;fontSize=23;fontStyle=2;align=center;verticalAlign=middle;" vertex="1" parent="camera_log">
+          <mxGeometry as="geometry" x="0" y="0" width="450" height="72" />
+        </mxCell>
+        <mxCell id="camera_log_rule" edge="1" parent="camera_log" style="endArrow=none;strokeColor=#444444;">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="0" y="72" />
+            <mxPoint as="targetPoint" x="450" y="72" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="camera_log_id" value="Код события (PK)" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="camera_log">
+          <mxGeometry as="geometry" x="10" y="72" width="430" height="35" />
+        </mxCell>
+        <mxCell id="camera_log_node_id" value="Код узла (FK)" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="camera_log">
+          <mxGeometry as="geometry" x="10" y="107" width="430" height="35" />
+        </mxCell>
+        <mxCell id="camera_log_camera_id" value="Код камеры (FK)" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="camera_log">
+          <mxGeometry as="geometry" x="10" y="142" width="430" height="35" />
+        </mxCell>
+        <mxCell id="camera_log_time" value="Время события" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="camera_log">
+          <mxGeometry as="geometry" x="10" y="177" width="430" height="35" />
+        </mxCell>
+        <mxCell id="camera_log_is_active" value="Камера доступна" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="camera_log">
+          <mxGeometry as="geometry" x="10" y="212" width="430" height="35" />
+        </mxCell>
+        <mxCell id="alerts" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#444444;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1730" y="1290" width="450" height="247" />
+        </mxCell>
+        <mxCell id="alerts_title" value="Тревоги&#10;alerts" style="text;whiteSpace=wrap;fontFamily=Arial;fontSize=23;fontStyle=2;align=center;verticalAlign=middle;" vertex="1" parent="alerts">
+          <mxGeometry as="geometry" x="0" y="0" width="450" height="72" />
+        </mxCell>
+        <mxCell id="alerts_rule" edge="1" parent="alerts" style="endArrow=none;strokeColor=#444444;">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="0" y="72" />
+            <mxPoint as="targetPoint" x="450" y="72" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="alerts_id" value="Код тревоги (PK)" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="alerts">
+          <mxGeometry as="geometry" x="10" y="72" width="430" height="35" />
+        </mxCell>
+        <mxCell id="alerts_detection_id" value="Код детекции (FK, UK)" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="alerts">
+          <mxGeometry as="geometry" x="10" y="107" width="430" height="35" />
+        </mxCell>
+        <mxCell id="alerts_processed_by" value="Код обработавшего пользователя (FK) *" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="alerts">
+          <mxGeometry as="geometry" x="10" y="142" width="430" height="35" />
+        </mxCell>
+        <mxCell id="alerts_status" value="Статус" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="alerts">
+          <mxGeometry as="geometry" x="10" y="177" width="430" height="35" />
+        </mxCell>
+        <mxCell id="alerts_processed_at" value="Время обработки *" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="alerts">
+          <mxGeometry as="geometry" x="10" y="212" width="430" height="35" />
+        </mxCell>
+        <mxCell id="audit_log" value="" style="rounded=0;fillColor=#FFFFFF;strokeColor=#444444;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1730" y="650" width="450" height="317" />
+        </mxCell>
+        <mxCell id="audit_log_title" value="Журнал действий&#10;audit_log" style="text;whiteSpace=wrap;fontFamily=Arial;fontSize=23;fontStyle=2;align=center;verticalAlign=middle;" vertex="1" parent="audit_log">
+          <mxGeometry as="geometry" x="0" y="0" width="450" height="72" />
+        </mxCell>
+        <mxCell id="audit_log_rule" edge="1" parent="audit_log" style="endArrow=none;strokeColor=#444444;">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="0" y="72" />
+            <mxPoint as="targetPoint" x="450" y="72" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="audit_log_id" value="Код записи (PK)" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="audit_log">
+          <mxGeometry as="geometry" x="10" y="72" width="430" height="35" />
+        </mxCell>
+        <mxCell id="audit_log_user_id" value="Код пользователя (FK) *" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="audit_log">
+          <mxGeometry as="geometry" x="10" y="107" width="430" height="35" />
+        </mxCell>
+        <mxCell id="audit_log_action" value="Действие" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="audit_log">
+          <mxGeometry as="geometry" x="10" y="142" width="430" height="35" />
+        </mxCell>
+        <mxCell id="audit_log_entity_type" value="Тип объекта *" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="audit_log">
+          <mxGeometry as="geometry" x="10" y="177" width="430" height="35" />
+        </mxCell>
+        <mxCell id="audit_log_entity_id" value="Код объекта *" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="audit_log">
+          <mxGeometry as="geometry" x="10" y="212" width="430" height="35" />
+        </mxCell>
+        <mxCell id="audit_log_details" value="Подробности *" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="audit_log">
+          <mxGeometry as="geometry" x="10" y="247" width="430" height="35" />
+        </mxCell>
+        <mxCell id="audit_log_created_at" value="Дата создания" style="text;fontFamily=Arial;fontSize=21;fontStyle=2;align=left;verticalAlign=middle;" vertex="1" parent="audit_log">
+          <mxGeometry as="geometry" x="10" y="282" width="430" height="35" />
+        </mxCell>
+        <mxCell id="pair1" value="Составной ключ камеры: (node_id, camera_id)" style="text;fontFamily=Arial;fontSize=23;align=center;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="665" y="1730" width="1460" height="40" />
+        </mxCell>
+        <mxCell id="pair2" value="Детекции и журнал камер ссылаются на эту пару целиком." style="text;fontFamily=Arial;fontSize=22;align=center;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="665" y="1770" width="1460" height="40" />
+        </mxCell>
+        <mxCell id="uk" value="Имя узла уникально в пределах подстанции: (substation_id, name)." style="text;fontFamily=Arial;fontSize=22;align=center;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="665" y="1820" width="1460" height="40" />
+        </mxCell>
+        <mxCell id="logical" value="Тип и код объекта в журнале действий - логическая ссылка без FK." style="text;fontFamily=Arial;fontSize=22;align=center;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="665" y="1870" width="1460" height="40" />
+        </mxCell>
+        <mxCell id="legend" value="PK - первичный ключ; FK - внешний ключ; UK - уникальное поле; * - допускается NULL." style="text;fontFamily=Arial;fontSize=22;align=center;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="120" y="1965" width="2080" height="40" />
+        </mxCell>
+        <mxCell id="legend_one" value="||  - ровно один" style="text;fontFamily=Arial;fontSize=22;align=left;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="220" y="2020" width="450" height="50" />
+        </mxCell>
+        <mxCell id="legend_optional" value="O|  - ноль или один" style="text;fontFamily=Arial;fontSize=22;align=left;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="800" y="2020" width="450" height="50" />
+        </mxCell>
+        <mxCell id="legend_many" value="O&lt;  - ноль или много" style="text;fontFamily=Arial;fontSize=22;align=left;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1480" y="2020" width="450" height="50" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

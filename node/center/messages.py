@@ -29,7 +29,7 @@ def camera_status_message(cfg, entry) -> dict:
         "event_id": entry.id,
         "node_id": cfg.node_id,
         "camera_id": entry.camera_id,
-        "Time": iso(entry.time),
+        "time": iso(entry.time),
         "is_active": entry.is_active,
     }
 
@@ -38,5 +38,5 @@ def heartbeat_message(cfg) -> dict:
     """Сигнал "узел жив": номер подстанции и время."""
     return {
         "node_id": cfg.node_id,
-        "Time": iso(utcnow()),
+        "time": iso(utcnow()),
     }
